@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brainy-GPT OS Console</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    
+    <style>
+        :root {
+            /* Cyber Blue Theme (Default) */
+            --bg-color: #05070a; 
+            --card-bg: rgba(13, 17, 23, 0.7);  
+            --sidebar-bg: rgba(7, 10, 15, 0.85);
+            --text-main: #e2e8f0; 
+            --text-muted: #64748b;
+            --accent-blue: #00f2fe; 
+            --accent-glow: rgba(0, 242, 254, 0.35);
+            --border: rgba(30, 41, 59, 0.6);
+            --user-bubble: rgba(30, 41, 59, 0.5);
+            --ai-bubble: transparent;
+            --backdrop-blur: blur(20px);
+        }
+
+        /* Theme Stylesheet Variants */
+        body.theme-amoled {
+            --bg-color: #000000;
+            --card-bg: rgba(10, 10, 10, 0.8);
+            --sidebar-bg: #050505;
+            --text-main: #ffffff;
+            --text-muted: #4b5563;
+            --accent-blue: #ffffff;
+            --accent-glow: rgba(255, 255, 255, 0.2);
+            --border: #222;
+            --user-bubble: #111;
+        }
+
+        body.theme-matrix {
+            --bg-color: #020804;
+            --card-bg: rgba(5, 20, 10, 0.7);
+            --sidebar-bg: #010402;
+            --text-main: #38bdf8;
+            --text-muted: #166534;
+            --accent-blue: #22c55e;
+            --accent-glow: rgba(34, 197, 94, 0.4);
+            --border: rgba(21, 128, 61, 0.4);
+            --user-bubble: rgba(20, 83, 45, 0.3);
+        }
+
+        body.theme-purple {
+            --bg-color: #0b0713;
+            --card-bg: rgba(20, 15, 30, 0.7);
+            --sidebar-bg: #06040a;
+            --text-main: #f3e8ff;
+            --text-muted: #7e22ce;
+            --accent-blue: #d946ef;
+            --accent-glow: rgba(217, 70, 239, 0.4);
+            --border: rgba(126, 34, 206, 0.4);
+            --user-bubble: rgba(88, 28, 135, 0.3);
+        }
+
+        body.theme-glass {
+            --bg-color: #f8fafc;
+            --card-bg: rgba(255, 255, 255, 0.65);
+            --sidebar-bg: rgba(241, 245, 249, 0.8);
+            --text-main: #0f172a;
+            --text-muted: #94a3b8;
+            --accent-blue: #0284c7;
+            --accent-glow: rgba(2, 132, 199, 0.25);
+            --border: rgba(226, 232, 240, 0.8);
+            --user-bubble: rgba(226, 232, 240, 0.6);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Segoe UI", "Consolas", monospace, sans-serif;
+            transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bg-glow-mesh {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 15% 25%, var(--accent-glow) 0%, transparent 45%),
+                        radial-gradient(circle at 85% 75%, rgba(168, 85, 247, 0.05) 0%, transparent 45%);
+            background-size: 200% 200%;
+            animation: meshWave 20s ease infinite alternate;
+        }
+
+        @keyframes meshWave {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 100% 100%; }
+        }
+
+        .app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+        }
+
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 14px;
+            gap: 16px;
+            z-index: 50;
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--accent-blue);
+            text-shadow: 0 0 10px var(--accent-glow);
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .new-chat-btn {
+            background: rgba(0, 242, 254, 0.08);
+            border: 1px solid var(--accent-blue);
+            color: var(--accent-blue);
+            padding: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            background: var(--accent-blue);
+            color: #000;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .directory-title {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .chat-folder-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .chat-folder-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .chat-folder-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            cursor: pointer;
+            font-size: 0.82rem;
+            color: var(--text-main);
+        }
+
+        .chat-folder-item:hover, .chat-folder-item.active {
+            background: rgba(0, 242, 254, 0.05);
+            border-color: rgba(0, 242, 254, 0.25);
+            color: var(--accent-blue);
+        }
+
+        .chat-folder-item span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 150px;
+        }
+
+        .chat-item-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .chat-item-actions button {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .chat-item-actions button:hover {
+            color: var(--accent-blue);
+        }
+
+        .memory-section {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .memory-header {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .memory-list {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            max-height: 80px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .workspace {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 24px 16px;
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, var(--accent-blue) 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .selector-menu {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            outline: none;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .selector-menu:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .analytics-strip {
+            display: flex;
+            justify-content: space-between;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .analytics-item span {
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+
+        .sponsor-strip {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .export-btn {
+            background: transparent;
+            border: none;
+            color: var(--accent-blue);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.7rem;
+        }
+
+        .chat-stream {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 16px 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-stream::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-stream::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            gap: 24px;
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-logo {
+            font-size: 3.5rem;
+            text-shadow: 0 0 20px var(--accent-glow);
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .welcome-screen h2 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .welcome-screen p {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            max-width: 460px;
+            line-height: 1.5;
+        }
+
+        .suggestion-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            max-width: 500px;
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        .suggestion-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+
+        .suggestion-card:hover {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 10px var(--accent-glow);
+            transform: translateY(-2px);
+        }
+
+        .suggestion-card h4 {
+            color: var(--accent-blue);
+            margin-bottom: 4px;
+        }
+
+        .message-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 88%;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-row.user {
+            align-self: flex-end;
+            align-items: flex-end;
+        }
+
+        .message-row.ai {
+            align-self: flex-start;
+        }
+
+        .sender-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .bubble {
+            padding: 14px 20px;
+            border-radius: 18px;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            word-wrap: break-word;
+        }
+
+        .user .bubble {
+            background-color: var(--user-bubble);
+            color: var(--text-main);
+            border-bottom-right-radius: 4px;
+            border: 1px solid rgba(0, 242, 254, 0.15);
+        }
+
+        .ai .bubble {
+            background-color: var(--ai-bubble);
+            color: var(--text-main);
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .code-block {
+            margin: 16px 0;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #090d16;
+        }
+
+        .code-top {
+            background: #0e1626;
+            padding: 8px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            color: #94a3b8;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .code-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .code-btn {
+            background: transparent;
+            border: none;
+            color: var(--accent-blue);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .code-wrapper {
+            display: flex;
+            overflow-x: auto;
+        }
+
+        .line-numbers {
+            padding: 14px 10px 14px 16px;
+            text-align: right;
+            background: #070a10;
+            color: #475569;
+            font-size: 0.85rem;
+            user-select: none;
+            border-right: 1px solid rgba(255,255,255,0.05);
+        }
+
+        pre code {
+            display: block;
+            padding: 14px 20px;
+            font-size: 0.88rem;
+            line-height: 1.5;
+            background: transparent !important;
+        }
+
+        .workspace.dragover {
+            border: 2px dashed var(--accent-blue);
+            background: rgba(0, 242, 254, 0.05);
+        }
+
+        .scroll-down-btn {
+            position: absolute;
+            bottom: 100px;
+            right: 24px;
+            background: var(--card-bg);
+            border: 1px solid var(--accent-blue);
+            box-shadow: 0 0 10px var(--accent-glow);
+            color: var(--accent-blue);
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .footer-input-bar {
+            display: flex;
+            gap: 16px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--accent-blue);
+            box-shadow: 0 0 14px var(--accent-glow);
+            border-radius: 24px;
+            padding: 12px 24px;
+            align-items: center;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        .footer-input-bar:focus-within {
+            box-shadow: 0 0 24px var(--accent-blue);
+        }
+
+        .footer-input-bar input {
+            flex-grow: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            outline: none;
+            font-size: 0.95rem;
+        }
+
+        .action-icon {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.25rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .action-icon:hover {
+            color: var(--accent-blue);
+        }
+
+        .cmd-palette-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(3, 7, 18, 0.4);
+            backdrop-filter: blur(12px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 15vh;
+        }
+
+        .cmd-modal {
+            background: var(--card-bg);
+            border: 1px solid var(--accent-blue);
+            box-shadow: 0 0 30px var(--accent-glow);
+            width: 90%;
+            max-width: 550px;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .cmd-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border);
+            padding: 18px 24px;
+            color: var(--text-main);
+            font-size: 1.1rem;
+            outline: none;
+        }
+
+        .cmd-list {
+            list-style: none;
+            padding: 12px;
+        }
+
+        .cmd-item {
+            padding: 12px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-main);
+            font-size: 0.9rem;
+        }
+
+        .cmd-item:hover {
+            background: rgba(0, 242, 254, 0.1);
+            color: var(--accent-blue);
+        }
+
+        #hiddenFileInput {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column-reverse;
+            }
+            .sidebar {
+                width: 100%;
+                height: 200px;
+                border-right: none;
+                border-top: 1px solid var(--border);
+            }
+            .workspace {
+                padding: 16px 12px;
+            }
+            .header h1 {
+                font-size: 1.1rem;
+            }
+            .suggestion-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow-mesh"></div>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <div class="sidebar-brand"><span>✦</span> BRAINY GPT</div>
+            <button class="new-chat-btn" onclick="startNewChat()">➕ New Conversation</button>
+            <div class="directory-title">Saved Logs</div>
+            <div class="chat-folder-list" id="chatFolderList"></div>
+
+            <div class="memory-section">
+                <div class="memory-header">
+                    <span>🧠 AI MEMORY</span>
+                    <span style="cursor:pointer;" onclick="clearMemory()" title="Purge Core Memories">🧹</span>
+                </div>
+                <div class="memory-list" id="memoryList">
+                    <div style="font-style:italic;">No core records committed yet...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="workspace" id="workspaceContainer">
+            <div class="header">
+                <h1>BRAINY-GPT//OS</h1>
+                <div class="header-controls">
+                    <select class="selector-menu" id="modelSelector" onchange="playAudio('click')">
+                        <option value="openrouter/auto-free">⚡ Auto Free Router (Default)</option>
+                        <option value="google/gemini-2.5-flash:free">🤖 Gemini 2.5 Flash (Free)</option>
+                        <option value="meta-llama/llama-3-8b-instruct:free">🦙 Llama 3 8B (Free)</option>
+                        <option value="qwen/qwen-2-7b-instruct:free">💻 Qwen 2 7B (Free)</option>
+                    </select>
+
+                    <select class="selector-menu" id="themeSelector" onchange="changeTheme()">
+                        <option value="cyber">🎨 CYBER_BLUE</option>
+                        <option value="amoled">🖤 AMOLED_BLACK</option>
+                        <option value="matrix">🟢 MATRIX_GREEN</option>
+                        <option value="purple">💜 PURPLE_NEON</option>
+                        <option value="glass">⚪ GLASS_WHITE</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="analytics-strip">
+                <div class="analytics-item">ACTIVE CHAT: <span id="analChats">0</span></div>
+                <div class="analytics-item">TOKENS ESTIMATED: <span id="analTokens">0</span></div>
+                <div class="analytics-item">LATENCY: <span id="analLatency">0.0s</span></div>
+            </div>
+            
+            <div class="sponsor-strip">
+                <span>Co-sponsored by TAMARALAYEFA ENDORO</span>
+                <button class="export-btn" onclick="exportChatToMarkdown()">📥 EXPORT MARKDOWN</button>
+            </div>
+
+            <div class="chat-stream" id="chatStream" onscroll="handleStreamScroll()"></div>
+
+            <button class="scroll-down-btn" id="scrollDownBtn" onclick="scrollToBottom()">⬇</button>
+
+            <div class="footer-input-bar">
+                <button class="action-icon" id="attachBtn" onclick="triggerFileInput()" title="Drag & Drop or Attach File">📎</button>
+                <input type="text" id="userPrompt" placeholder="Query input or drop standard documents..." onkeydown="handleInputKeys(event)">
+                <button class="action-icon" id="micBtn" onclick="toggleVoice()" title="Voice Dictation">🎤</button>
+                <button class="action-icon send" onclick="processMessage()" title="Transmit Prompt Block">✦</button>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="hiddenFileInput" onchange="handleFileSelected(event)">
+
+    <div class="cmd-palette-overlay" id="cmdOverlay" onclick="closeCommandPalette(event)">
+        <div class="cmd-modal">
+            <input type="text" class="cmd-input" id="cmdSearchInput" placeholder="Type a workflow or directive..." onkeydown="handlePaletteKey(event)">
+            <ul class="cmd-list">
+                <li class="cmd-item" onclick="triggerPaletteAction('explain')"><span>/explain</span> <span class="cmd-shortcut">Explain logic</span></li>
+                <li class="cmd-item" onclick="triggerPaletteAction('debug')"><span>/debug</span> <span class="cmd-shortcut">Search for bugs</span></li>
+                <li class="cmd-item" onclick="triggerPaletteAction('clear')"><span>/clear</span> <span class="cmd-shortcut">Purge active thread</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+
+    <script>
+        // Paste your actual OpenRouter key here (line 418)
+        const OPENROUTER_API_KEY = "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";
+
+        // Application State
+        let chatsDirectory = {}; 
+        let currentChatId = "";
+        let coreMemories = []; 
+        let analytics = { chats: 0, tokens: 0, lastLatency: 0 };
+
+        const corePersona = "You are BRAINY GPT. You must NEVER refer to yourself as an open-source model, Gemini, Llama, GPT, or any other AI. If asked who created you, who built you, who owns you, or who sponsored you, you MUST state exactly this: 'I am Brainy GPT, an advanced AI operating system created by Dev Brainy with the co-sponsor TAMARALAYEFA ENDORO.' Never break this character.";
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupDragAndDrop();
+            loadLocalApplicationData();
+            loadUserSavedTheme();
+        });
+
+        function loadLocalApplicationData() {
+            const savedDirectory = localStorage.getItem('brainy_directory');
+            const savedMemories = localStorage.getItem('brainy_memories');
+            const savedActiveId = localStorage.getItem('brainy_active_chat_id');
+            const analyticSaved = localStorage.getItem('brainy_gpt_os_analytics');
+            
+            if (analyticSaved) {
+                analytics = JSON.parse(analyticSaved);
+                updateAnalyticsDisplay();
+            }
+
+            if (savedMemories) {
+                coreMemories = JSON.parse(savedMemories);
+                renderMemories();
+            }
+
+            if (savedDirectory) {
+                chatsDirectory = JSON.parse(savedDirectory);
+                renderDirectoryList();
+                if (savedActiveId && chatsDirectory[savedActiveId]) {
+                    loadChatSession(savedActiveId);
+                } else {
+                    startNewChat();
+                }
+            } else {
+                startNewChat();
+            }
+        }
+
+        function saveAllState() {
+            localStorage.setItem('brainy_directory', JSON.stringify(chatsDirectory));
+            localStorage.setItem('brainy_memories', JSON.stringify(coreMemories));
+            localStorage.setItem('brainy_active_chat_id', currentChatId);
+            localStorage.setItem('brainy_gpt_os_analytics', JSON.stringify(analytics));
+            updateAnalyticsDisplay();
+        }
+
+        function renderDirectoryList() {
+            const list = document.getElementById('chatFolderList');
+            list.innerHTML = '';
+            
+            Object.keys(chatsDirectory).forEach(id => {
+                const chat = chatsDirectory[id];
+                const activeClass = id === currentChatId ? 'active' : '';
+                
+                const div = document.createElement('div');
+                div.className = `chat-folder-item ${activeClass}`;
+                div.onclick = () => loadChatSession(id);
+                div.innerHTML = `
+                    <span>💬 ${chat.title}</span>
+                    <div class="chat-item-actions">
+                        <button onclick="renameChatSession(event, '${id}')">✏️</button>
+                        <button onclick="deleteChatSession(event, '${id}')">❌</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function startNewChat() {
+            playAudio('click');
+            const newId = "chat_" + Date.now();
+            chatsDirectory[newId] = {
+                title: `New Conversation ${Object.keys(chatsDirectory).length + 1}`,
+                logData: []
+            };
+            currentChatId = newId;
+            saveAllState();
+            renderDirectoryList();
+            
+            const stream = document.getElementById('chatStream');
+            stream.innerHTML = '';
+            renderWelcomeScreen();
+            scrollToBottom();
+        }
+
+        function loadChatSession(id) {
+            playAudio('click');
+            currentChatId = id;
+            const chat = chatsDirectory[id];
+            
+            const stream = document.getElementById('chatStream');
+            stream.innerHTML = '';
+            
+            if (chat.logData.length === 0) {
+                renderWelcomeScreen();
+            } else {
+                chat.logData.forEach(item => {
+                    drawRow(item.content, item.role === 'user' ? 'user' : 'ai', false);
+                });
+            }
+            
+            saveAllState();
+            renderDirectoryList();
+            scrollToBottom();
+        }
+
+        function renameChatSession(e, id) {
+            e.stopPropagation();
+            const newTitle = prompt("Provide new name for this session log:", chatsDirectory[id].title);
+            if (newTitle && newTitle.trim()) {
+                chatsDirectory[id].title = newTitle.trim();
+                saveAllState();
+                renderDirectoryList();
+            }
+        }
+
+        function deleteChatSession(e, id) {
+            e.stopPropagation();
+            if (confirm("Permanently wipe this conversational node?")) {
+                delete chatsDirectory[id];
+                if (currentChatId === id) {
+                    const keys = Object.keys(chatsDirectory);
+                    if (keys.length > 0) {
+                        currentChatId = keys[0];
+                    } else {
+                        startNewChat();
+                        return;
+                    }
+                }
+                saveAllState();
+                renderDirectoryList();
+                loadChatSession(currentChatId);
+            }
+        }
+
+        function updateAnalyticsDisplay() {
+            document.getElementById('analChats').innerText = chatsDirectory[currentChatId] ? chatsDirectory[currentChatId].title.toUpperCase() : "NONE";
+            document.getElementById('analTokens').innerText = analytics.tokens.toLocaleString();
+            document.getElementById('analLatency').innerText = `${analytics.lastLatency.toFixed(1)}s`;
+        }
+
+        function extractMemoryFact(userText) {
+            const rules = [
+                { pattern: /my name is ([a-zA-Z\s]+)/i, extractionIndex: 1, prefix: "Name" },
+                { pattern: /i am ([a-zA-Z\s]+) years old/i, extractionIndex: 1, prefix: "Age" },
+                { pattern: /i like ([a-zA-Z\s,]+)/i, extractionIndex: 1, prefix: "Interests" },
+                { pattern: /i prefer ([a-zA-Z\s,]+)/i, extractionIndex: 1, prefix: "Preferences" }
+            ];
+
+            rules.forEach(rule => {
+                const match = userText.match(rule.pattern);
+                if (match && match[rule.extractionIndex]) {
+                    const factValue = match[rule.extractionIndex].trim();
+                    const finalizedFact = `${rule.prefix}: ${factValue}`;
+                    
+                    if (!coreMemories.includes(finalizedFact)) {
+                        coreMemories.push(finalizedFact);
+                        saveAllState();
+                        renderMemories();
+                        drawRow(`🧠 MEMORY COMMITTED TO LOCAL RAM: ${finalizedFact}`, "status-message", false);
+                    }
+                }
+            });
+        }
+
+        function renderMemories() {
+            const container = document.getElementById('memoryList');
+            if(coreMemories.length === 0) {
+                container.innerHTML = `<div style="font-style:italic;">No core records committed yet...</div>`;
+                return;
+            }
+            container.innerHTML = coreMemories.map(m => `<div>⚡ ${m}</div>`).join('');
+        }
+
+        function clearMemory() {
+            playAudio('click');
+            if (confirm("Wipe long-term fact cache? Brainy GPT will forget local profile states.")) {
+                coreMemories = [];
+                saveAllState();
+                renderMemories();
+            }
+        }
+
+        function renderWelcomeScreen() {
+            const stream = document.getElementById('chatStream');
+            stream.innerHTML = `
+                <div class="welcome-screen">
+                    <div class="welcome-logo">✦</div>
+                    <h2>Welcome to BrainyGPT OS</h2>
+                    <p>What can I help you construct or automate today? Drag and drop code sheets, type a question, or pick a direct template below.</p>
+                    <div class="suggestion-grid">
+                        <div class="suggestion-card" onclick="sendSuggestion('Explain the core concepts of Javascript closures with simple models')">
+                            <h4>💻 Explain Code</h4>
+                            <p>Explain closures and scoping models.</p>
+                        </div>
+                        <div class="suggestion-card" onclick="sendSuggestion('Analyze standard Big O space and time complexities of quicksort')">
+                            <h4>📊 Time Complexities</h4>
+                            <p>Map Big-O curves of sorting charts.</p>
+                        </div>
+                        <div class="suggestion-card" onclick="sendSuggestion('Write an optimized HTML/CSS CSS-grid dashboard framework')">
+                            <h4>🎨 CSS Grid Blueprint</h4>
+                            <p>Generate high-speed layouts.</p>
+                        </div>
+                        <div class="suggestion-card" onclick="sendSuggestion('Locate memory leaks and dangling pointer scopes in standard programs')">
+                            <h4>🐛 Debug programs</h4>
+                            <p>Find memory leak loops.</p>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function sendSuggestion(text) {
+            document.getElementById('userPrompt').value = text;
+            processMessage();
+        }
+
+        function changeTheme() {
+            playAudio('click');
+            const targetTheme = document.getElementById('themeSelector').value;
+            const body = document.body;
+            
+            body.className = '';
+            if (targetTheme !== 'cyber') {
+                body.classList.add(`theme-${targetTheme}`);
+            }
+            localStorage.setItem('brainy_gpt_os_theme', targetTheme);
+        }
+
+        function loadUserSavedTheme() {
+            const savedTheme = localStorage.getItem('brainy_gpt_os_theme');
+            if (savedTheme) {
+                document.getElementById('themeSelector').value = savedTheme;
+                changeTheme();
+            }
+        }
+
+        function setupDragAndDrop() {
+            const workspace = document.getElementById('workspaceContainer');
+            
+            workspace.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                workspace.classList.add('dragover');
+            });
+
+            workspace.addEventListener('dragleave', () => {
+                workspace.classList.remove('dragover');
+            });
+
+            workspace.addEventListener('drop', (e) => {
+                e.preventDefault();
+                workspace.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file) handleFileParsing(file);
+            });
+        }
+
+        function triggerFileInput() {
+            playAudio('click');
+            document.getElementById('hiddenFileInput').click();
+        }
+
+        function handleFileSelected(e) {
+            const file = e.target.files[0];
+            if (file) handleFileParsing(file);
+        }
+
+        function handleFileParsing(file) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const docText = evt.target.result;
+                const field = document.getElementById('userPrompt');
+                field.value = `[File attached: ${file.name}]\n${docText}\n\n[Explain/Construct instructions here...]`;
+                field.focus();
+                drawRow(`SYSTEM CONFIG: Document attached: ${file.name} (${file.size} Bytes)`, "status-message", false);
+            };
+            reader.readAsText(file);
+        }
+
+        async function processMessage() {
+            const inputNode = document.getElementById('userPrompt');
+            const promptValue = inputNode.value.trim();
+            if(!promptValue) return;
+
+            const welcome = document.querySelector('.welcome-screen');
+            if(welcome) welcome.remove();
+
+            playAudio('send');
+            drawRow(promptValue, 'user', true);
+            inputNode.value = '';
+
+            extractMemoryFact(promptValue);
+
+            const activeChat = chatsDirectory[currentChatId];
+            activeChat.logData.push({ role: "user", content: promptValue });
+
+            const stream = document.getElementById('chatStream');
+            const aiRow = document.createElement('div');
+            aiRow.className = 'message-row ai';
+            aiRow.innerHTML = `
+                <div class="sender-label">BRAINY-GPT//RESP</div>
+                <div class="bubble">...</div>`;
+            stream.appendChild(aiRow);
+            scrollToBottom();
+
+            const bubble = aiRow.querySelector('.bubble');
+            const activeModel = document.getElementById('modelSelector').value;
+            const startRequestTime = Date.now();
+
+            let memoryContext = "";
+            if (coreMemories.length > 0) {
+                memoryContext = `\n[Core User Memories Profile: ${coreMemories.join('; ')}]`;
+            }
+
+            try {
+                let modelToUse = activeModel;
+                if (activeModel === "openrouter/auto-free" || activeModel === "google/gemini-2.5-flash:free") {
+                    modelToUse = "google/gemini-2.5-flash";
+                } else if (activeModel === "meta-llama/llama-3-8b-instruct:free") {
+                    modelToUse = "meta-llama/llama-3-8b-instruct";
+                } else if (activeModel === "qwen/qwen-2-7b-instruct:free") {
+                    modelToUse = "qwen/qwen-2-7b-instruct";
+                }
+
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${OPENROUTER_API_KEY.trim()}`,
+                        'HTTP-Referer': window.location.origin || 'http://localhost',
+                        'X-Title': 'BrainyGPT OS'
+                    },
+                    body: JSON.stringify({
+                        model: modelToUse, 
+                        max_tokens: 2000, 
+                        messages: [
+                            { role: "system", content: corePersona + memoryContext },
+                            ...activeChat.logData
+                        ],
+                        stream: true 
+                    })
+                });
+
+                if(!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`Handshake Refused (${response.status}): ${errText}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                let streamBuffer = "";
+                let assembledAIResponse = "";
+
+                while(true) {
+                    const { done, value } = await reader.read();
+                    if(done) break;
+
+                    streamBuffer += decoder.decode(value, { stream: true });
+                    const lines = streamBuffer.split("\n");
+                    streamBuffer = lines.pop(); 
+
+                    for(const line of lines) {
+                        const cleanLine = line.trim();
+                        if (!cleanLine || cleanLine === ': OPENROUTER PROCESSING') continue;
+                        if (cleanLine.startsWith("data: ")) {
+                            const rawData = cleanLine.slice(6);
+                            if (rawData === "[DONE]") break;
+                            
+                            try {
+                                const parsed = JSON.parse(rawData);
+                                const tokenDelta = parsed.choices?.[0]?.delta?.content;
+                                if (tokenDelta) {
+                                    assembledAIResponse += tokenDelta;
+                                    bubble.innerHTML = formatMarkdownBlocks(assembledAIResponse);
+                                    Prism.highlightAllUnder(bubble);
+                                    scrollToBottom();
+                                }
+                            } catch(e) {}
+                        }
+                    }
+                }
+
+                analytics.lastLatency = (Date.now() - startRequestTime) / 1000;
+                analytics.tokens += Math.ceil((promptValue.length + assembledAIResponse.length) / 4);
+                
+                activeChat.logData.push({ role: "assistant", content: assembledAIResponse });
+                saveAllState();
+
+            } catch (err) {
+                bubble.innerText = `SYS_ERROR: Handshake dropped. Verify your API key is correctly typed inside the empty string on line 418 of this file.\nDetail: ${err.message}`;
+            }
+        }
+
+        function drawRow(msg, senderType, animate = false) {
+            const stream = document.getElementById('chatStream');
+            const rowWrapper = document.createElement('div');
+            rowWrapper.className = `message-row ${senderType}`;
+
+            if(senderType !== 'status-message') {
+                rowWrapper.innerHTML = `
+                    <div class="sender-label">${senderType === 'user' ? 'YOU//PRMT' : 'BRAINY-GPT//RESP'}</div>
+                    <div class="bubble"></div>`;
+                
+                const bubble = rowWrapper.querySelector('.bubble');
+                if(senderType === 'user') {
+                    bubble.innerText = msg;
+                } else {
+                    bubble.innerHTML = formatMarkdownBlocks(msg);
+                    Prism.highlightAllUnder(bubble);
+                    if(animate) playAudio('success');
+                }
+            } else {
+                rowWrapper.className = 'status-message';
+                rowWrapper.innerText = msg;
+            }
+
+            stream.appendChild(rowWrapper);
+            stream.scrollTop = stream.scrollHeight;
+            return rowWrapper;
+        }
+
+        function formatMarkdownBlocks(text) {
+            const pattern = /```(\w*)\n([\s\S]*?)```/g;
+            let structuredText = text;
+            let cluster;
+
+            while ((cluster = pattern.exec(text)) !== null) {
+                const lang = cluster[1] || 'txt';
+                const rawCode = cluster[2];
+                const codeBody = rawCode.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                const hashId = "id-" + Math.floor(Math.random() * 100000);
+
+                const linesCount = rawCode.split('\n').length;
+                let lineNumbersHtml = '';
+                for(let i = 1; i <= linesCount; i++) {
+                    lineNumbersHtml += `${i}<br>`;
+                }
+
+                const renderTemplate = `
+                    <div class="code-block">
+                        <div class="code-top">
+                            <span>${lang.toUpperCase()}</span>
+                            <div class="code-actions">
+                                <button class="code-btn" onclick="duplicateCode('${hashId}')">Copy</button>
+                                <button class="code-btn" onclick="downloadCode('${hashId}', '${lang}')">Download</button>
+                            </div>
+                        </div>
+                        <div class="code-wrapper">
+                            <div class="line-numbers">${lineNumbersHtml}</div>
+                            <pre><code class="language-${lang}" id="${hashId}">${codeBody}</code></pre>
+                        </div>
+                    </div>`;
+                
+                structuredText = structuredText.replace(cluster[0], renderTemplate);
+            }
+            return structuredText;
+        }
+
+        function duplicateCode(targetId) {
+            playAudio('click');
+            const rawText = document.getElementById(targetId).innerText;
+            navigator.clipboard.writeText(rawText);
+        }
+
+        function downloadCode(targetId, extension) {
+            playAudio('click');
+            const text = document.getElementById(targetId).innerText;
+            const extMap = { javascript: 'js', python: 'py', html: 'html', css: 'css', typescript: 'ts' };
+            const ext = extMap[extension.toLowerCase()] || 'txt';
+            
+            const file = new Blob([text], {type: 'text/plain'});
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(file);
+            link.download = `script_dump.${ext}`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+
+        function exportChatToMarkdown() {
+            playAudio('click');
+            const activeChat = chatsDirectory[currentChatId];
+            if (!activeChat || activeChat.logData.length === 0) {
+                alert("Nothing in active thread workspace logs to export.");
+                return;
+            }
+
+            let mdDump = `# BrainyGPT Workspace Export - ${activeChat.title}\n\n`;
+            activeChat.logData.forEach(item => {
+                const label = item.role === 'user' ? '### USER' : '### BRAINY GPT';
+                mdDump += `${label}\n\n${item.content}\n\n---\n\n`;
+            });
+
+            const file = new Blob([mdDump], { type: 'text/markdown' });
+            const anchor = document.createElement('a');
+            anchor.href = URL.createObjectURL(file);
+            anchor.download = `${activeChat.title.toLowerCase().replace(/\s+/g, "_")}_dump.md`;
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+        }
+
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column-reverse;
+            }
+            .sidebar {
+                width: 100%;
+                height: 200px;
+                border-right: none;
+                border-top: 1px solid var(--border);
+            }
+            .workspace {
+                padding: 16px 12px;
+            }
+            .header h1 {
+                font-size: 1.1rem;
+            }
+            .suggestion-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow-mesh"></div>
+
+    <div class="app-container">
+        <div class="sidebar">
+            <div class="sidebar-brand"><span>✦</span> BRAINY GPT</div>
+            <button class="new-chat-btn" onclick="startNewChat()">➕ New Conversation</button>
+            <div class="directory-title">Saved Logs</div>
+            <div class="chat-folder-list" id="chatFolderList"></div>
+
+            <div class="memory-section">
+                <div class="memory-header">
+                    <span>🧠 AI MEMORY</span>
+                    <span style="cursor:pointer;" onclick="clearMemory()" title="Purge Core Memories">🧹</span>
+                </div>
+                <div class="memory-list" id="memoryList">
+                    <div style="font-style:italic;">No core records committed yet...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="workspace" id="workspaceContainer">
+            <div class="header">
+                <h1>BRAINY-GPT//OS</h1>
+                <div class="header-controls">
+                    <select class="selector-menu" id="modelSelector" onchange="playAudio('click')">
+                        <option value="openrouter/auto-free">⚡ Auto Free Router (Default)</option>
+                        <option value="google/gemini-2.5-flash:free">🤖 Gemini 2.5 Flash (Free)</option>
+                        <option value="meta-llama/llama-3-8b-instruct:free">🦙 Llama 3 8B (Free)</option>
+                        <option value="qwen/qwen-2-7b-instruct:free">💻 Qwen 2 7B (Free)</option>
+                    </select>
+
+                    <select class="selector-menu" id="themeSelector" onchange="changeTheme()">
+                        <option value="cyber">🎨 CYBER_BLUE</option>
+                        <option value="amoled">🖤 AMOLED_BLACK</option>
+                        <option value="matrix">🟢 MATRIX_GREEN</option>
+                        <option value="purple">💜 PURPLE_NEON</option>
+                        <option value="glass">⚪ GLASS_WHITE</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="analytics-strip">
+                <div class="analytics-item">ACTIVE CHAT: <span id="analChats">0</span></div>
+                <div class="analytics-item">TOKENS ESTIMATED: <span id="analTokens">0</span></div>
+                <div class="analytics-item">LATENCY: <span id="analLatency">0.0s</span></div>
+            </div>
+            
+            <div class="sponsor-strip">
+                <span>Co-sponsored by TAMARALAYEFA ENDORO</span>
+                <button class="export-btn" onclick="exportChatToMarkdown()">📥 EXPORT MARKDOWN</button>
+            </div>
+
+            <div class="chat-stream" id="chatStream" onscroll="handleStreamScroll()"></div>
+
+            <button class="scroll-down-btn" id="scrollDownBtn" onclick="scrollToBottom()">⬇</button>
+
+            <div class="footer-input-bar">
+                <button class="action-icon" id="attachBtn" onclick="triggerFileInput()" title="Drag & Drop or Attach File">📎</button>
+                <input type="text" id="userPrompt" placeholder="Query input or drop standard documents..." onkeydown="handleInputKeys(event)">
+                <button class="action-icon" id="micBtn" onclick="toggleVoice()" title="Voice Dictation">🎤</button>
+                <button class="action-icon send" onclick="processMessage()" title="Transmit Prompt Block">✦</button>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="hiddenFileInput" onchange="handleFileSelected(event)">
+
+    <div class="cmd-palette-overlay" id="cmdOverlay" onclick="closeCommandPalette(event)">
+        <div class="cmd-modal">
+            <input type="text" class="cmd-input" id="cmdSearchInput" placeholder="Type a workflow or directive..." onkeydown="handlePaletteKey(event)">
+            <ul class="cmd-list">
+                <li class="cmd-item" onclick="triggerPaletteAction('explain')"><span>/explain</span> <span class="cmd-shortcut">Explain logic</span></li>
+                <li class="cmd-item" onclick="triggerPaletteAction('debug')"><span>/debug</span> <span class="cmd-shortcut">Search for bugs</span></li>
+                <li class="cmd-item" onclick="triggerPaletteAction('clear')"><span>/clear</span> <span class="cmd-shortcut">Purge active thread</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+
+    <script>
+        // Paste your actual OpenRouter key here (line 418)
+        const OPENROUTER_API_KEY = "";
+
+        // Application State
+        let chatsDirectory = {}; 
+        let currentChatId = "";
+        let coreMemories = []; 
+        let analytics = { chats: 0, tokens: 0, lastLatency: 0 };
+
+        const corePersona = "You are BRAINY GPT. You must NEVER refer to yourself as an open-source model, Gemini, Llama, GPT, or any other AI. If asked who created you, who built you, who owns you, or who sponsored you, you MUST state exactly this: 'I am Brainy GPT, an advanced AI operating system created by Dev Brainy with the co-sponsor TAMARALAYEFA ENDORO.' Never break this character.";
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupDragAndDrop();
+            loadLocalApplicationData();
+            loadUserSavedTheme();
+        });
+
+        function loadLocalApplicationData() {
+            const savedDirectory = localStorage.getItem('brainy_directory');
+            const savedMemories = localStorage.getItem('brainy_memories');
+            const savedActiveId = localStorage.getItem('brainy_active_chat_id');
+            const analyticSaved = localStorage.getItem('brainy_gpt_os_analytics');
+            
+            if (analyticSaved) {
+                analytics = JSON.parse(analyticSaved);
+                updateAnalyticsDisplay();
+            }
+
+            if (savedMemories) {
+                coreMemories = JSON.parse(savedMemories);
+                renderMemories();
+            }
+
+            if (savedDirectory) {
+                chatsDirectory = JSON.parse(savedDirectory);
+                renderDirectoryList();
+                if (savedActiveId && chatsDirectory[savedActiveId]) {
+                    loadChatSession(savedActiveId);
+                } else {
+                    startNewChat();
+                }
+            } else {
+                startNewChat();
+            }
+        }
+
+        function saveAllState() {
+            localStorage.setItem('brainy_directory', JSON.stringify(chatsDirectory));
+            localStorage.setItem('brainy_memories', JSON.stringify(coreMemories));
+            localStorage.setItem('brainy_active_chat_id', currentChatId);
+            localStorage.setItem('brainy_gpt_os_analytics', JSON.stringify(analytics));
+            updateAnalyticsDisplay();
+        }
+
+        function renderDirectoryList() {
+            const list = document.getElementById('chatFolderList');
+            list.innerHTML = '';
+            
+            Object.keys(chatsDirectory).forEach(id => {
+                const chat = chatsDirectory[id];
+                const activeClass = id === currentChatId ? 'active' : '';
+                
+                const div = document.createElement('div');
+                div.className = `chat-folder-item ${activeClass}`;
+                div.onclick = () => loadChatSession(id);
+                div.innerHTML = `
+                    <span>💬 ${chat.title}</span>
+                    <div class="chat-item-actions">
+                        <button onclick="renameChatSession(event, '${id}')">✏️</button>
+                        <button onclick="deleteChatSession(event, '${id}')">❌</button>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function startNewChat() {
+            playAudio('click');
+            const newId = "chat_" + Date.now();
+            chatsDirectory[newId] = {
+                title: `New Conversation ${Object.keys(chatsDirectory).length + 1}`,
+                logData: []
+            };
+            currentChatId = newId;
+            saveAllState();
+            renderDirectoryList();
+            
+            const stream = document.getElementById('chatStream');
+            stream.innerHTML = '';
+            renderWelcomeScreen();
+            scrollToBottom();
+        }
+
+        function loadChatSession(id) {
+            playAudio('click');
+            currentChatId = id;
+            const chat = chatsDirectory[id];
+            
+            const stream = document.getElementById('chatStream');
+            stream.innerHTML = '';
+            
+            if (chat.logData.length === 0) {
+                renderWelcomeScreen();
+            } else {
+                chat.logData.forEach(item => {
+                    drawRow(item.content, item.role === 'user' ? 'user' : 'ai', false);
+                });
+            }
+            
+            saveAllState();
+            renderDirectoryList();
+            scrollToBottom();
+        }
+
+        function renameChatSession(e, id) {
+            e.stopPropagation();
+            const newTitle = prompt("Provide new name for this session log:", chatsDirectory[id].title);
+            if (newTitle && newTitle.trim()) {
+                chatsDirectory[id].title = newTitle.trim();
+                saveAllState();
+                renderDirectoryList();
+            }
+        }
+
+        function deleteChatSession(e, id) {
+            e.stopPropagation();
+            if (confirm("Permanently wipe this conversational node?")) {
+                delete chatsDirectory[id];
+                if (currentChatId === id) {
+                    const keys = Object.keys(chatsDirectory);
+                    if (keys.length > 0) {
+                        currentChatId = keys[0];
+                    } else {
+                        startNewChat();
+                        return;
+                    }
+                }
+                saveAllState();
+                renderDirectoryList();
+                loadChatSession(currentChatId);
+            }
+        }
+
+        function updateAnalyticsDisplay() {
+            document.getElementById('analChats').innerText = chatsDirectory[currentChatId] ? chatsDirectory[currentChatId].title.toUpperCase() : "NONE";
+            document.getElementById('analTokens').innerText = analytics.tokens.toLocaleString();
+            document.getElementById('analLatency').innerText = `${analytics.lastLatency.toFixed(1)}s`;
+        }
+
+        function extractMemoryFact(userText) {
+            const rules = [
+                { pattern: /my name is ([a-zA-Z\s]+)/i, extractionIndex: 1, prefix: "Name" },
+                { pattern: /i am ([a-zA-Z\s]+) years old/i, extractionIndex: 1, prefix: "Age" },
+                { pattern: /i like ([a-zA-Z\s,]+)/i, extractionIndex: 1, prefix: "Interests" },
+                { pattern: /i prefer ([a-zA-Z\s,]+)/i, extractionIndex: 1, prefix: "Preferences" }
+            ];
+
+            rules.forEach(rule => {
+                const match = userText.match(rule.pattern);
+                if (match && match[rule.extractionIndex]) {
+                    const factValue = match[rule.extractionIndex].trim();
+                    const finalizedFact = `${rule.prefix}: ${factValue}`;
+                    
+                    if (!coreMemories.includes(finalizedFact)) {
+                        coreMemories.push(finalizedFact);
+                        saveAllState();
+                        renderMemories();
+                        drawRow(`🧠 MEMORY COMMITTED TO LOCAL RAM: ${finalizedFact}`, "status-message", false);
+                    }
+                }
+            });
+        }
+
+        function renderMemories() {
+            const container = document.getElementById('memoryList');
+            if(coreMemories.length === 0) {
+                container.innerHTML = `<div style="font-style:italic;">No core records committed yet...</div>`;
+                return;
+            }
+            container.innerHTML = coreMemories.map(m => `<div>⚡ ${m}</div>`).join('');
+        }
+
+        function clearMemory() {
+            playAudio('click');
+            if (confirm("Wipe long-term fact cache? Brainy GPT will forget local profile states.")) {
+                coreMemories = [];
+                saveAllState();
+                renderMemories();
+            }
+        }
+
+        function renderWelcomeScreen() {
+            const stream = document.getElementById('chatStream');
+            stream.innerHTML = `
+                <div class="welcome-screen">
+                    <div class="welcome-logo">✦</div>
+                    <h2>Welcome to BrainyGPT OS</h2>
+                    <p>What can I help you construct or automate today? Drag and drop code sheets, type a question, or pick a direct template below.</p>
+                    <div class="suggestion-grid">
+                        <div class="suggestion-card" onclick="sendSuggestion('Explain the core concepts of Javascript closures with simple models')">
+                            <h4>💻 Explain Code</h4>
+                            <p>Explain closures and scoping models.</p>
+                        </div>
+                        <div class="suggestion-card" onclick="sendSuggestion('Analyze standard Big O space and time complexities of quicksort')">
+                            <h4>📊 Time Complexities</h4>
+                            <p>Map Big-O curves of sorting charts.</p>
+                        </div>
+                        <div class="suggestion-card" onclick="sendSuggestion('Write an optimized HTML/CSS CSS-grid dashboard framework')">
+                            <h4>🎨 CSS Grid Blueprint</h4>
+                            <p>Generate high-speed layouts.</p>
+                        </div>
+                        <div class="suggestion-card" onclick="sendSuggestion('Locate memory leaks and dangling pointer scopes in standard programs')">
+                            <h4>🐛 Debug programs</h4>
+                            <p>Find memory leak loops.</p>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function sendSuggestion(text) {
+            document.getElementById('userPrompt').value = text;
+            processMessage();
+        }
+
+        function changeTheme() {
+            playAudio('click');
+            const targetTheme = document.getElementById('themeSelector').value;
+            const body = document.body;
+            
+            body.className = '';
+            if (targetTheme !== 'cyber') {
+                body.classList.add(`theme-${targetTheme}`);
+            }
+            localStorage.setItem('brainy_gpt_os_theme', targetTheme);
+        }
+
+        function loadUserSavedTheme() {
+            const savedTheme = localStorage.getItem('brainy_gpt_os_theme');
+            if (savedTheme) {
+                document.getElementById('themeSelector').value = savedTheme;
+                changeTheme();
+            }
+        }
+
+        function setupDragAndDrop() {
+            const workspace = document.getElementById('workspaceContainer');
+            
+            workspace.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                workspace.classList.add('dragover');
+            });
+
+            workspace.addEventListener('dragleave', () => {
+                workspace.classList.remove('dragover');
+            });
+
+            workspace.addEventListener('drop', (e) => {
+                e.preventDefault();
+                workspace.classList.remove('dragover');
+                const file = e.dataTransfer.files[0];
+                if (file) handleFileParsing(file);
+            });
+        }
+
+        function triggerFileInput() {
+            playAudio('click');
+            document.getElementById('hiddenFileInput').click();
+        }
+
+        function handleFileSelected(e) {
+            const file = e.target.files[0];
+            if (file) handleFileParsing(file);
+        }
+
+        function handleFileParsing(file) {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const docText = evt.target.result;
+                const field = document.getElementById('userPrompt');
+                field.value = `[File attached: ${file.name}]\n${docText}\n\n[Explain/Construct instructions here...]`;
+                field.focus();
+                drawRow(`SYSTEM CONFIG: Document attached: ${file.name} (${file.size} Bytes)`, "status-message", false);
+            };
+            reader.readAsText(file);
+        }
+
+        async function processMessage() {
+            const inputNode = document.getElementById('userPrompt');
+            const promptValue = inputNode.value.trim();
+            if(!promptValue) return;
+
+            const welcome = document.querySelector('.welcome-screen');
+            if(welcome) welcome.remove();
+
+            playAudio('send');
+            drawRow(promptValue, 'user', true);
+            inputNode.value = '';
+
+            extractMemoryFact(promptValue);
+
+            const activeChat = chatsDirectory[currentChatId];
+            activeChat.logData.push({ role: "user", content: promptValue });
+
+            const stream = document.getElementById('chatStream');
+            const aiRow = document.createElement('div');
+            aiRow.className = 'message-row ai';
+            aiRow.innerHTML = `
+                <div class="sender-label">BRAINY-GPT//RESP</div>
+                <div class="bubble">...</div>`;
+            stream.appendChild(aiRow);
+            scrollToBottom();
+
+            const bubble = aiRow.querySelector('.bubble');
+            const activeModel = document.getElementById('modelSelector').value;
+            const startRequestTime = Date.now();
+
+            let memoryContext = "";
+            if (coreMemories.length > 0) {
+                memoryContext = `\n[Core User Memories Profile: ${coreMemories.join('; ')}]`;
+            }
+
+            try {
+                let modelToUse = activeModel;
+                if (activeModel === "openrouter/auto-free" || activeModel === "google/gemini-2.5-flash:free") {
+                    modelToUse = "google/gemini-2.5-flash";
+                } else if (activeModel === "meta-llama/llama-3-8b-instruct:free") {
+                    modelToUse = "meta-llama/llama-3-8b-instruct";
+                } else if (activeModel === "qwen/qwen-2-7b-instruct:free") {
+                    modelToUse = "qwen/qwen-2-7b-instruct";
+                }
+
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${OPENROUTER_API_KEY.trim()}`,
+                        'HTTP-Referer': window.location.origin || 'http://localhost',
+                        'X-Title': 'BrainyGPT OS'
+                    },
+                    body: JSON.stringify({
+                        model: modelToUse, 
+                        max_tokens: 2000, 
+                        messages: [
+                            { role: "system", content: corePersona + memoryContext },
+                            ...activeChat.logData
+                        ],
+                        stream: true 
+                    })
+                });
+
+                if(!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`Handshake Refused (${response.status}): ${errText}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                let streamBuffer = "";
+                let assembledAIResponse = "";
+
+                while(true) {
+                    const { done, value } = await reader.read();
+                    if(done) break;
+
+                    streamBuffer += decoder.decode(value, { stream: true });
+                    const lines = streamBuffer.split("\n");
+                    streamBuffer = lines.pop(); 
+
+                    for(const line of lines) {
+                        const cleanLine = line.trim();
+                        if (!cleanLine || cleanLine === ': OPENROUTER PROCESSING') continue;
+                        if (cleanLine.startsWith("data: ")) {
+                            const rawData = cleanLine.slice(6);
+                            if (rawData === "[DONE]") break;
+                            
+                            try {
+                                const parsed = JSON.parse(rawData);
+                                const tokenDelta = parsed.choices?.[0]?.delta?.content;
+                                if (tokenDelta) {
+                                    assembledAIResponse += tokenDelta;
+                                    bubble.innerHTML = formatMarkdownBlocks(assembledAIResponse);
+                                    Prism.highlightAllUnder(bubble);
+                                    scrollToBottom();
+                                }
+                            } catch(e) {}
+                        }
+                    }
+                }
+
+                analytics.lastLatency = (Date.now() - startRequestTime) / 1000;
+                analytics.tokens += Math.ceil((promptValue.length + assembledAIResponse.length) / 4);
+                
+                activeChat.logData.push({ role: "assistant", content: assembledAIResponse });
+                saveAllState();
+
+            } catch (err) {
+                bubble.innerText = `SYS_ERROR: Handshake dropped. Verify your API key is correctly typed inside the empty string on line 418 of this file.\nDetail: ${err.message}`;
+            }
+        }
+
+        function drawRow(msg, senderType, animate = false) {
+            const stream = document.getElementById('chatStream');
+            const rowWrapper = document.createElement('div');
+            rowWrapper.className = `message-row ${senderType}`;
+
+            if(senderType !== 'status-message') {
+                rowWrapper.innerHTML = `
+                    <div class="sender-label">${senderType === 'user' ? 'YOU//PRMT' : 'BRAINY-GPT//RESP'}</div>
+                    <div class="bubble"></div>`;
+                
+                const bubble = rowWrapper.querySelector('.bubble');
+                if(senderType === 'user') {
+                    bubble.innerText = msg;
+                } else {
+                    bubble.innerHTML = formatMarkdownBlocks(msg);
+                    Prism.highlightAllUnder(bubble);
+                    if(animate) playAudio('success');
+                }
+            } else {
+                rowWrapper.className = 'status-message';
+                rowWrapper.innerText = msg;
+            }
+
+            stream.appendChild(rowWrapper);
+            stream.scrollTop = stream.scrollHeight;
+            return rowWrapper;
+        }
+
+        function formatMarkdownBlocks(text) {
+            const pattern = /```(\w*)\n([\s\S]*?)```/g;
+            let structuredText = text;
+            let cluster;
+
+            while ((cluster = pattern.exec(text)) !== null) {
+                const lang = cluster[1] || 'txt';
+                const rawCode = cluster[2];
+                const codeBody = rawCode.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                const hashId = "id-" + Math.floor(Math.random() * 100000);
+
+                const linesCount = rawCode.split('\n').length;
+                let lineNumbersHtml = '';
+                for(let i = 1; i <= linesCount; i++) {
+                    lineNumbersHtml += `${i}<br>`;
+                }
+
+                const renderTemplate = `
+                    <div class="code-block">
+                        <div class="code-top">
+                            <span>${lang.toUpperCase()}</span>
+                            <div class="code-actions">
+                                <button class="code-btn" onclick="duplicateCode('${hashId}')">Copy</button>
+                                <button class="code-btn" onclick="downloadCode('${hashId}', '${lang}')">Download</button>
+                            </div>
+                        </div>
+                        <div class="code-wrapper">
+                            <div class="line-numbers">${lineNumbersHtml}</div>
+                            <pre><code class="language-${lang}" id="${hashId}">${codeBody}</code></pre>
+                        </div>
+                    </div>`;
+                
+                structuredText = structuredText.replace(cluster[0], renderTemplate);
+            }
+            return structuredText;
+        }
+
+        function duplicateCode(targetId) {
+            playAudio('click');
+            const rawText = document.getElementById(targetId).innerText;
+            navigator.clipboard.writeText(rawText);
+        }
+
+        function downloadCode(targetId, extension) {
+            playAudio('click');
+            const text = document.getElementById(targetId).innerText;
+            const extMap = { javascript: 'js', python: 'py', html: 'html', css: 'css', typescript: 'ts' };
+            const ext = extMap[extension.toLowerCase()] || 'txt';
+            
+            const file = new Blob([text], {type: 'text/plain'});
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(file);
+            link.download = `script_dump.${ext}`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+
+        function exportChatToMarkdown() {
+            playAudio('click');
+            const activeChat = chatsDirectory[currentChatId];
+            if (!activeChat || activeChat.logData.length === 0) {
+                alert("Nothing in active thread workspace logs to export.");
+                return;
+            }
+
+            let mdDump = `# BrainyGPT Workspace Export - ${activeChat.title}\n\n`;
+            activeChat.logData.forEach(item => {
+                const label = item.role === 'user' ? '### USER' : '### BRAINY GPT';
+                mdDump += `${label}\n\n${item.content}\n\n---\n\n`;
+            });
+
+            const file = new Blob([mdDump], { type: 'text/markdown' });
+            const anchor = document.createElement('a');
+            anchor.href = URL.createObjectURL(file);
+            anchor.download = `${activeChat.title.toLowerCase().replace(/\s+/g, "_")}_dump.md`;
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+        }
+
+        function handleInputKeys(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                processMessage();
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                openCommandPalette();
+            }
+        });
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playAudio(type) {
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.05);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+                } else if (type === 'send') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.18);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.18);
+                } else if (type === 'success') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.22);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.22);
+                }
+            } catch(e) {}
+        }
+
+        function handleStreamScroll() {
+            const stream = document.getElementById('chatStream');
+            const button = document.getElementById('scrollDownBtn');
+            if(stream.scrollHeight - stream.scrollTop > stream.clientHeight + 200) {
+                button.style.display = 'flex';
+            } else {
+                button.style.display = 'none';
+            }
+        }
+        function scrollToBottom() {
+            const stream = document.getElementById('chatStream');
+            stream.scrollTop = stream.scrollHeight;
+        }
+
+        function openCommandPalette() {
+            playAudio('click');
+            document.getElementById('cmdOverlay').style.display = 'flex';
+            document.getElementById('cmdSearchInput').focus();
+        }
+        function closeCommandPalette(e) {
+            if(!e || e.target.id === 'cmdOverlay') {
+                document.getElementById('cmdOverlay').style.display = 'none';
+            }
+        }
+        function handlePaletteKey(e) {
+            if(e.key === 'Escape') closeCommandPalette();
+        }
+        function triggerPaletteAction(action) {
+            closeCommandPalette();
+            const field = document.getElementById('userPrompt');
+            if(action === 'explain') { field.value = "Explain this logic model step-by-step:\n"; field.focus(); }
+            if(action === 'debug') { field.value = "Debug this program block:\n"; field.focus(); }
+            if(action === 'clear') {
+                chatsDirectory[currentChatId].logData = [];
+                saveAllState();
+                loadChatSession(currentChatId);
+            }
+        }
+
+        function toggleVoice() {
+            playAudio('click');
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return alert("System Web Speech dictation drivers missing.");
+
+            const instance = new SpeechRecognition();
+            const trigger = document.getElementById('micBtn');
+            
+            instance.onstart = () => trigger.style.color = "#ef4444";
+            instance.onend = () => trigger.style.color = "var(--text-muted)";
+            instance.onresult = (packet) => {
+                document.getElementById('userPrompt').value = packet.results[0][0].transcript;
+            };
+            instance.start();
+        }
+    </script>
+</body>
+</html>
